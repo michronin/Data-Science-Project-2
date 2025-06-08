@@ -6,6 +6,12 @@
  */
 public class FibonacciHeap {
     public HeapNode min;
+    private int c;
+    private HeapNode start;
+    private int totalLinks;
+    private int totalCuts;
+    private int size;
+    private int numTrees;
 
     /**
      *
@@ -14,7 +20,9 @@ public class FibonacciHeap {
      *
      */
     public FibonacciHeap(int c) {
-        // should be replaced by student code
+        this.c = c;
+        this.totalLinks = 0;
+        this.totalCuts = 0;
     }
 
     /**
@@ -25,7 +33,26 @@ public class FibonacciHeap {
      *
      */
     public HeapNode insert(int key, String info) {
-        return null; // should be replaced by student code
+        HeapNode node = new HeapNode(key, info);
+        node.next = start;
+        node.prev = start.prev;
+
+
+        if (start != null) {
+            start.prev = node;
+            start.prev.next = node;
+        }
+
+
+        if (min == null || node.key < min.key) {
+            min = node;
+        }
+
+        start = node;
+        this.size++;
+        this.numTrees++;
+
+        return node;
     }
 
     /**
@@ -34,7 +61,7 @@ public class FibonacciHeap {
      *
      */
     public HeapNode findMin() {
-        return null; // should be replaced by student code
+        return min;
     }
 
     /**
@@ -67,7 +94,8 @@ public class FibonacciHeap {
      *
      */
     public int delete(HeapNode x) {
-        return 46; // should be replaced by student code
+        decreaseKey(x, Integer.MAX_VALUE - x.key);
+        return deleteMin();
     }
 
 
@@ -77,7 +105,7 @@ public class FibonacciHeap {
      *
      */
     public int totalLinks() {
-        return 46; // should be replaced by student code
+        return this.totalLinks;
     }
 
 
@@ -87,7 +115,7 @@ public class FibonacciHeap {
      *
      */
     public int totalCuts() {
-        return 46; // should be replaced by student code
+        return totalCuts;
     }
 
 
@@ -97,7 +125,24 @@ public class FibonacciHeap {
      *
      */
     public void meld(FibonacciHeap heap2) {
-        return; // should be replaced by student code
+        if (heap2 == null || heap2.min == null) {
+            return; // nothing to meld
+        }
+
+        // Add the second heap's nodes to the first heap (from the end of the first)
+        if (this.start == null) {
+            this.start = heap2.start;
+        } else {
+            HeapNode lastNode = this.start.prev;
+            lastNode.next = heap2.start;
+            heap2.start.prev = lastNode;
+            heap2.start.prev.next = this.start;
+        }
+
+        this.size += heap2.size;
+        this.numTrees += heap2.numTrees;
+
+        heap2 = null;
     }
 
     /**
@@ -106,7 +151,7 @@ public class FibonacciHeap {
      *
      */
     public int size() {
-        return 46; // should be replaced by student code
+        return size; // should be replaced by student code
     }
 
 
@@ -116,7 +161,7 @@ public class FibonacciHeap {
      *
      */
     public int numTrees() {
-        return 46; // should be replaced by student code
+        return numTrees; // should be replaced by student code
     }
 
     /**
@@ -131,5 +176,17 @@ public class FibonacciHeap {
         public HeapNode prev;
         public HeapNode parent;
         public int rank;
+        private int removed;
+
+        public HeapNode(int key, String info) {
+            this();
+            this.key = key;
+            this.info = info;
+        }
+
+        public HeapNode() {
+            this.rank = 0;
+            this.removed = 0;
+        }
     }
 }
