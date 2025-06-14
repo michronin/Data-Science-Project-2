@@ -97,6 +97,7 @@ public class FibonacciHeap {
         x.prev = start;
         x.next = start.next;
         start.next = x;
+        x.removed = 0;
     }
     public int decreaseKey(HeapNode x, int diff) {
         int cnt = 0;
