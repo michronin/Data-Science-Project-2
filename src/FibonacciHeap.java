@@ -83,8 +83,45 @@ public class FibonacciHeap {
      * Return the number of cuts.
      *
      */
+    public void cut(HeapNode x, HeapNode y) {
+        x.parent = null;
+        y.rank -= 1;
+        if (x.next.equals(x)) {
+            y.child = null;
+        }
+        else{
+            y.child = x.next;
+            x.prev.next = x.next;
+            x.next.prev = x.prev;
+        }
+        x.prev = start;
+        x.next = start.next;
+        start.next = x;
+    }
     public int decreaseKey(HeapNode x, int diff) {
-        return 46; // should be replaced by student code
+        int cnt = 0;
+        x.key -= diff;
+        if (x.parent != null) {
+            HeapNode node = x.parent;
+            cut(x, node);
+            cnt += 1;
+            this.numTrees += 1;
+            node.removed += 1;
+
+            while (node.removed == c) {
+                if (node.parent == null) {
+                    break;
+                }
+                HeapNode next = node.parent;
+                cut(node, next);
+                cnt += 1;
+                this.numTrees += 1;
+                node = next;
+                node.removed += 1;
+            }
+        }
+        totalCuts += cnt;
+        return cnt; // should be replaced by student code
     }
 
     /**
