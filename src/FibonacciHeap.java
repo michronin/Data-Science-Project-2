@@ -34,21 +34,26 @@ public class FibonacciHeap {
      */
     public HeapNode insert(int key, String info) {
         HeapNode node = new HeapNode(key, info);
-        node.next = start;
-        node.prev = start.prev;
-
-
-        if (start != null) {
-            start.prev = node;
-            start.prev.next = node;
-        }
-
-
-        if (min == null || node.key < min.key) {
+        if (start == null) {
+            start = node;
+            node.next = node;
+            node.prev = node;
             min = node;
         }
+        else {
+            node.next = start;
+            node.prev = start.prev;
 
-        start = node;
+            start.prev.next = node;
+            start.prev = node;
+
+
+            if (min == null || node.key < min.key) {
+                min = node;
+            }
+            start = node;
+        }
+
         this.size++;
         this.numTrees++;
 
@@ -70,9 +75,195 @@ public class FibonacciHeap {
      * Return the number of links.
      *
      */
+    public int logInC(int n){
+        int cnt = 0;
+        while (n > 0){
+            n /= c;
+            cnt++;
+        }
+        return cnt;
+    }
     public int deleteMin() {
-        return 46; // should be replaced by student code
+        if (min == null) {
+            return -1; // or throw exception
+        }
 
+        HeapNode oldMin = min;
+
+        // If min has children, add them to root list
+        if (min.child != null) {
+            HeapNode child = min.child;
+            HeapNode firstChild = child;
+
+            // Count children and set their parent to null
+            int childCount = 0;
+            do {
+                child.parent = null;
+                child = child.next;
+                childCount++;
+            } while (child != firstChild);
+
+            // Connect children to root list
+            HeapNode minPrev = min.prev;
+            HeapNode minNext = min.next;
+
+            minPrev.next = firstChild;
+            firstChild.prev = minPrev;
+
+            HeapNode lastChild = firstChild.prev;
+            lastChild.next = minNext;
+            minNext.prev = lastChild;
+
+            numTrees += childCount;
+        } else {
+            // No children, just remove min from root list
+            min.prev.next = min.next;
+            min.next.prev = min.prev;
+        }
+
+        // Update start pointer if it was pointing to min
+        if (start == min) {
+            start = (min.next == min) ? null : min.next;
+        }
+
+        size--;
+        numTrees--; // We removed the min node
+
+        // If heap is now empty
+        if (size == 0) {
+            min = null;
+            start = null;
+            numTrees = 0;
+            return oldMin.key;
+        }
+
+        // Consolidate trees
+        HeapNode[] trees = toBuckets();
+        fromBuckets(trees);
+
+        return oldMin.key;
+    }
+
+    /**
+     * Consolidate trees without using collections
+     */
+    public HeapNode[] toBuckets() {
+        if (start == null) return new HeapNode[0];
+
+        int maxRank = logInC(size) + 5; // Add some buffer
+        HeapNode[] buckets = new HeapNode[maxRank];
+
+        // Process all nodes in root list
+        HeapNode current = start;
+        HeapNode next = null;
+
+        // First, break the circular list to avoid infinite loops
+        start.prev.next = null;
+
+        while (current != null) {
+            next = current.next;
+
+            // Make current a single-node circular list
+            current.next = current;
+            current.prev = current;
+            current.parent = null;
+
+            HeapNode x = current;
+            int degree = x.rank;
+
+            // Consolidate trees of same degree
+            while (degree < buckets.length && buckets[degree] != null) {
+                HeapNode y = buckets[degree];
+                buckets[degree] = null;
+
+                // Make sure x has smaller key (will be parent)
+                if (x.key > y.key) {
+                    HeapNode temp = x;
+                    x = y;
+                    y = temp;
+                }
+
+                // Link y under x
+                linkTrees(x, y);
+                degree++;
+            }
+
+            if (degree < buckets.length) {
+                buckets[degree] = x;
+            }
+
+            current = next;
+        }
+
+        // Rebuild root list from buckets
+        return buckets;
+    }
+
+    /**
+     * Rebuild root list from buckets array
+     */
+    public void fromBuckets(HeapNode[] buckets) {
+        min = null;
+        start = null;
+        numTrees = 0;
+
+        // Find first non-null bucket
+        HeapNode first = null;
+        HeapNode last = null;
+
+        for (int i = 0; i < buckets.length; i++) {
+            if (buckets[i] != null) {
+                HeapNode node = buckets[i];
+                node.parent = null;
+
+                if (first == null) {
+                    // First node becomes start of list
+                    first = node;
+                    last = node;
+                    node.next = node;
+                    node.prev = node;
+                    min = node;
+                    start = node;
+                } else {
+                    // Add node to circular list
+                    node.next = first;
+                    node.prev = last;
+                    last.next = node;
+                    first.prev = node;
+                    last = node;
+
+                    // Update minimum if necessary
+                    if (node.key < min.key) {
+                        min = node;
+                    }
+                }
+                numTrees++;
+            }
+        }
+    }
+
+    /**
+     * Helper method to link two trees during consolidation
+     */
+    public void linkTrees(HeapNode parent, HeapNode child) {
+        // Make child a child of parent
+        child.parent = parent;
+
+        if (parent.child == null) {
+            parent.child = child;
+            child.next = child;
+            child.prev = child;
+        } else {
+            // Add child to parent's child list
+            child.next = parent.child;
+            child.prev = parent.child.prev;
+            parent.child.prev.next = child;
+            parent.child.prev = child;
+        }
+
+        parent.rank++;
+        child.removed = 0;
+        totalLinks++;
     }
 
     /**
